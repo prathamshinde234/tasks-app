@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tasks</title>
+<meta name="claude:search" content="A to-do list app with sign in and account creation. Add tasks with priority and due date, search, filter by All, Active or Completed, drag to reorder, undo deletes, and see a progress ring. Data is saved in the browser per account. Dark glassy look with a light theme.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120f24;--glass:rgba(34,29,68,.72);--ink:#f1eefc;--muted:#9d98c0;--line:rgba(160,150,230,.2);--accent:#7c5cff;--accent2:#ff6b9a;--ok:#2ee6a6;--danger:#ff8a80;--field:rgba(255,255,255,.06);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eeeaff;--glass:rgba(255,255,255,.8);--ink:#1b1638;--muted:#6a6590;--line:rgba(80,60,180,.18);--accent:#5b3df5;--accent2:#e0397a;--ok:#0f9a6c;--danger:#c0392b;--field:rgba(60,40,160,.07);color-scheme:light}}
+:root[data-theme="light"]{--bg:#eeeaff;--glass:rgba(255,255,255,.8);--ink:#1b1638;--muted:#6a6590;--line:rgba(80,60,180,.18);--accent:#5b3df5;--accent2:#e0397a;--ok:#0f9a6c;--danger:#c0392b;--field:rgba(60,40,160,.07);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 1rem/1.45 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;padding:clamp(16px,5vw,56px) 16px;display:flex;justify-content:center}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(40vmax 40vmax at 15% 10%,color-mix(in srgb,var(--accent) 45%,transparent),transparent),radial-gradient(35vmax 35vmax at 90% 85%,color-mix(in srgb,var(--accent2) 35%,transparent),transparent)}
+main{width:100%;max-width:640px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+[hidden]{display:none!important}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 60px rgba(10,5,40,.25)}
+.field{width:100%;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.field::placeholder{color:var(--muted)}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:700;color:#fff;background:linear-gradient(120deg,var(--accent),var(--accent2))}
+.ghost{background:var(--field);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:.85rem}
+.ghost:hover{color:var(--ink)}
+/* auth */
+#auth{margin-top:8vh;padding:28px;animation:rise .5s both}
+#auth h1{font-size:clamp(2.4rem,9vw,3.6rem);margin:0 0 4px;letter-spacing:-.04em;line-height:1}
+#auth p{color:var(--muted);margin:0 0 20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--field);border-radius:12px;padding:4px;margin-bottom:16px}
+.tabs button{border:0;background:none;border-radius:9px;padding:8px;color:var(--muted);font-weight:500}
+.tabs button[aria-selected="true"]{background:var(--accent);color:#fff}
+#authForm{display:grid;gap:12px}
+#authErr{color:var(--danger);min-height:1.3em;margin:0;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);margin:16px 0 0}
+/* app */
+#app{animation:rise .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.top h1{font-size:clamp(1.6rem,6vw,2.2rem);margin:0;letter-spacing:-.03em;line-height:1.1}
+.top small{display:block;color:var(--muted);font-size:.9rem}
+.top div:last-child{display:flex;gap:6px;flex:none}
+.hero{display:flex;align-items:center;gap:18px;padding:18px 20px;margin-bottom:14px}
+.ring{position:relative;width:64px;height:64px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .bg{stroke:var(--line)}
+.ring .fg{stroke:url(#g);stroke-linecap:round;stroke-dasharray:163.4;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:.95rem}
+.hero strong{font-size:1.15rem}
+.hero span{display:block;color:var(--muted);font-size:.9rem}
+#add{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;padding:12px;margin-bottom:14px}
+#add select,#add input[type=date]{width:auto}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools .field{flex:1;min-width:150px;padding:8px 12px}
+#filters{display:flex;gap:4px;background:var(--field);padding:4px;border-radius:12px}
+#filters button{border:0;background:none;border-radius:9px;padding:5px 12px;color:var(--muted);font-size:.9rem}
+#filters button[aria-pressed="true"]{background:var(--accent);color:#fff}
+ul{list-style:none;margin:0;padding:6px}
+li{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:14px;animation:rise .3s both;border:1px solid transparent}
+li:hover{background:var(--field)}
+li.dragging{opacity:.4}
+li.over{border-color:var(--accent2)}
+.grip{color:var(--muted);cursor:grab;user-select:none;opacity:.6;font-size:1.1rem}
+.check{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--muted);border-radius:50%;display:grid;place-content:center;transition:.2s}
+.check::after{content:"";width:10px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.check:checked{background:var(--ok);border-color:var(--ok)}
+.check:checked::after{transform:rotate(-45deg) scale(1)}
+.body{flex:1;min-width:0}
+.text{display:block;overflow-wrap:anywhere;cursor:text;background:linear-gradient(var(--muted),var(--muted)) 0 55%/0 1.5px no-repeat;transition:background-size .3s,color .3s}
+li.done .text{color:var(--muted);background-size:100% 1.5px}
+.meta{display:flex;gap:6px;margin-top:2px;font-size:.78rem;color:var(--muted)}
+.due.late{color:var(--danger);font-weight:700}
+.edit{width:100%;background:var(--field);border:1px solid var(--accent);border-radius:8px;padding:5px 9px}
+.pri{border:0;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;color:#fff;flex:none}
+.pri[data-p="0"]{background:#5d6b8a}.pri[data-p="1"]{background:#d9941e}.pri[data-p="2"]{background:var(--accent2)}
+.del{border:0;background:none;color:var(--muted);font-size:1.4rem;width:32px;height:32px;border-radius:8px;line-height:1}
+.del:hover{color:var(--danger)}
+.empty{justify-content:center;color:var(--muted);padding:30px 10px;text-align:center}
+.empty:hover{background:none}
+footer{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+.link{border:0;background:none;color:var(--muted);text-decoration:underline}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;transition:.25s;z-index:5}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{border:0;background:none;color:var(--accent);font-weight:700}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+.hint{color:var(--muted);font-size:.8rem;margin:12px 4px}
+@media (max-width:520px){#add{grid-template-columns:1fr 1fr}#add #t,#add .btn{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="auth" class="card" hidden>
+  <h1>Tasks</h1>
+  <p>Sign in to see your list.</p>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-mode="in" aria-selected="true">Sign in</button>
+    <button type="button" role="tab" data-mode="up" aria-selected="false">Create account</button>
+  </div>
+  <form id="authForm" autocomplete="on">
+    <input class="field" id="u" placeholder="Username" autocomplete="username" required minlength="3" maxlength="24">
+    <input class="field" id="p" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" required minlength="6">
+    <p id="authErr" role="alert"></p>
+    <button class="btn" id="authBtn" type="submit">Sign in</button>
+  </form>
+  <p class="note">Accounts and tasks are stored only in this browser. Passwords are salted and hashed, but with no server this is not full account security.</p>
+</section>
+
+<section id="app" hidden>
+  <div class="top">
+    <div><h1 id="hello"></h1><small id="date"></small></div>
+    <div><button class="ghost" id="theme" type="button">Theme</button><button class="ghost" id="out" type="button">Sign out</button></div>
+  </div>
+  <div class="card hero">
+    <div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="g"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#ff6b9a"/></linearGradient></defs><circle class="bg" cx="32" cy="32" r="26"/><circle class="fg" id="arc" cx="32" cy="32" r="26"/></svg><b id="pct">0%</b></div>
+    <div><strong id="sum"></strong><span id="sub"></span></div>
+  </div>
+  <form id="add" class="card">
+    <input class="field" id="t" placeholder="Add a task…" aria-label="New task" maxlength="200" autocomplete="off">
+    <select class="field" id="np" aria-label="Priority"><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option></select>
+    <input class="field" id="nd" type="date" aria-label="Due date">
+    <button class="btn" type="submit">Add</button>
+  </form>
+  <div class="tools">
+    <input class="field" id="q" type="search" placeholder="Search tasks (press /)" aria-label="Search tasks">
+    <div id="filters" role="group" aria-label="Filter tasks"><button type="button" data-f="all">All</button><button type="button" data-f="active">Active</button><button type="button" data-f="completed">Completed</button></div>
+  </div>
+  <div class="card">
+    <ul id="list"></ul>
+    <footer id="foot"><span id="count"></span><button class="link" id="clear" type="button">Clear completed</button></footer>
+  </div>
+  <p class="hint">Double-click to edit. Click a priority badge to change it. Drag ⠿ to reorder (All view, desktop). Press n to add.</p>
+</section>
+</main>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="undo" type="button">Undo</button></div>
+<canvas id="fx"></canvas>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const USERS='todo:users', SESSION='todo:session', PRI=['Low','Med','High'];
+const S = { user:null, todos:[], filter:'all', q:'', edit:null, drag:null, undo:null, mode:'in', fails:0 };
+
+/* ---------- Auth (client-side only) ---------- */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function hash(pw, salt){
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2', salt:unb64(salt), iterations:150000, hash:'SHA-256'}, key, 256));
+}
+const users = () => { try { return JSON.parse(store.get(USERS)) || {}; } catch(e){ return {}; } };
+
+async function submitAuth(e){
+  e.preventDefault();
+  const name = $('u').value.trim().toLowerCase(), pw = $('p').value, err = $('authErr');
+  err.textContent = '';
+  if (!/^[a-z0-9_.-]{3,24}$/.test(name)) return err.textContent = 'Use 3–24 letters, numbers, dots, dashes or underscores.';
+  if (pw.length < 6) return err.textContent = 'Password needs at least 6 characters.';
+  if (!(window.crypto && crypto.subtle)) return err.textContent = 'This browser can’t hash passwords here. Open the page in a secure (https) context.';
+  $('authBtn').disabled = true;
+  try {
+    const all = users();
+    if (S.mode === 'up') {
+      if (all[name]) return err.textContent = 'That username is taken. Pick another or sign in.';
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+      all[name] = { salt, hash: await hash(pw, salt) };
+      store.set(USERS, JSON.stringify(all));
+    } else {
+      const rec = all[name];
+      const ok = rec && (await hash(pw, rec.salt)) === rec.hash;
+      if (!ok) {
+        S.fails++; await new Promise(r => setTimeout(r, Math.min(3000, 400 * S.fails)));
+        return err.textContent = 'Username or password is incorrect.';
+      }
+    }
+    S.fails = 0; $('p').value = '';
+    signIn(name);
+  } finally { $('authBtn').disabled = false; }
+}
+function setMode(m){
+  S.mode = m;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
+  $('authBtn').textContent = m === 'in' ? 'Sign in' : 'Create account';
+  $('p').autocomplete = m === 'in' ? 'current-password' : 'new-password';
+  $('authErr').textContent = '';
+}
+function signIn(name){
+  S.user = name; store.set(SESSION, name);
+  try { S.todos = JSON.parse(store.get('todo:tasks:' + name)) || []; } catch(e){ S.todos = []; }
+  S.todos = S.todos.filter(t => t && t.id && typeof t.text === 'string');
+  S.filter = filterFromHash(); S.q = ''; $('q').value = '';
+  $('auth').hidden = true; $('app').hidden = false;
+  const h = new Date().getHours();
+  $('hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + name;
+  $('date').textContent = new Date().toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+  render();
+}
+function signOut(){
+  store.del(SESSION); S.user = null; S.todos = [];
+  $('app').hidden = true; $('auth').hidden = false; $('u').focus();
+}
+
+/* ---------- State actions ---------- */
+const commit = () => { store.set('todo:tasks:' + S.user, JSON.stringify(S.todos)); render(); };
+const find = id => S.todos.find(t => t.id === id);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function add(text, pri, due){ text = text.trim(); if (!text) return; S.todos.unshift({id:uid(), text, done:false, pri:+pri, due:due||''}); commit(); }
+function toggle(id){
+  const t = find(id); if (!t) return; t.done = !t.done; commit();
+  if (t.done && S.todos.every(x => x.done)) { confetti(); toast('All done. Nice work.'); }
+}
+function remove(id){
+  const i = S.todos.findIndex(t => t.id === id); if (i < 0) return;
+  S.undo = { t: S.todos[i], i }; S.todos.splice(i, 1); S.edit = null; commit();
+  toast('Task deleted', true);
+}
+function save(id, text){ text = text.trim(); if (!text) return remove(id); const t = find(id); if (t) t.text = text; S.edit = null; commit(); }
+
+/* ---------- Rendering ---------- */
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const filterFromHash = () => ['all','active','completed'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'all';
+const shown = () => S.todos.filter(t => (S.filter === 'all' || (S.filter === 'active' ? !t.done : t.done)) && t.text.toLowerCase().includes(S.q));
+
+function item(t, canDrag){
+  const li = document.createElement('li'); li.dataset.id = t.id; li.draggable = canDrag;
+  if (t.done) li.className = 'done';
+  const grip = document.createElement('span'); grip.className = 'grip'; grip.textContent = '⠿'; grip.hidden = !canDrag; grip.setAttribute('aria-hidden','true');
+  const box = document.createElement('input'); box.type = 'checkbox'; box.className = 'check'; box.checked = t.done; box.setAttribute('aria-label', 'Complete “' + t.text + '”');
+  const body = document.createElement('div'); body.className = 'body';
+  if (S.edit === t.id) {
+    const ed = document.createElement('input'); ed.className = 'edit'; ed.value = t.text; ed.maxLength = 200; ed.setAttribute('aria-label','Edit task'); body.append(ed);
+  } else {
+    const tx = document.createElement('span'); tx.className = 'text'; tx.textContent = t.text; body.append(tx);
+    if (t.due) {
+      const m = document.createElement('div'); m.className = 'meta';
+      const d = document.createElement('span'); d.className = 'due' + (!t.done && t.due < todayStr() ? ' late' : '');
+      d.textContent = (!t.done && t.due < todayStr() ? 'Overdue · ' : 'Due ') + new Date(t.due + 'T00:00').toLocaleDateString(undefined, {month:'short', day:'numeric'});
+      m.append(d); body.append(m);
+    }
+  }
+  const p = document.createElement('button'); p.type = 'button'; p.className = 'pri'; p.dataset.p = t.pri || 0; p.textContent = PRI[t.pri || 0]; p.title = 'Change priority';
+  const del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = '×'; del.setAttribute('aria-label', 'Delete “' + t.text + '”');
+  li.append(grip, box, body, p, del);
+  return li;
+}
+
+function render(){
+  const items = shown(), canDrag = S.filter === 'all' && !S.q;
+  list.replaceChildren(...items.map(t => item(t, canDrag)));
+  if (!items.length) {
+    const li = document.createElement('li'); li.className = 'empty';
+    li.textContent = !S.todos.length ? 'No tasks yet. Add your first one above.' : S.q ? 'No tasks match your search.' : S.filter === 'active' ? 'Nothing left to do.' : 'No completed tasks yet.';
+    list.append(li);
+  }
+  const done = S.todos.filter(t => t.done).length, total = S.todos.length, left = total - done;
+  const pct = total ? Math.round(done / total * 100) : 0;
+  $('pct').textContent = pct + '%'; $('arc').style.strokeDashoffset = 163.4 * (1 - pct / 100);
+  $('sum').textContent = total ? done + ' of ' + total + ' done' : 'A clean slate';
+  const late = S.todos.filter(t => !t.done && t.due && t.due < todayStr()).length;
+  $('sub').textContent = late ? late + ' overdue' : left ? left + ' still to go' : total ? 'Everything is finished' : 'Add a task to begin';
+  $('count').textContent = left + (left === 1 ? ' task left' : ' tasks left');
+  $('foot').hidden = !total; $('clear').hidden = !done;
+  document.querySelectorAll('#filters button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === S.filter)));
+  const ed = list.querySelector('.edit'); if (ed) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
+}
+
+/* ---------- Toast + confetti ---------- */
+let tt;
+function toast(msg, undoable){
+  $('toastMsg').textContent = msg; $('undo').hidden = !undoable; $('toast').classList.add('show');
+  clearTimeout(tt); tt = setTimeout(() => { $('toast').classList.remove('show'); S.undo = null; }, 5000);
+}
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('fx'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#7c5cff','#ff6b9a','#2ee6a6','#ffc857'];
+  const ps = Array.from({length:90}, () => ({x:c.width/2, y:c.height*.6, vx:(Math.random()-.5)*14, vy:-Math.random()*14-4, s:4+Math.random()*5, c:cols[Math.random()*4|0], r:Math.random()*6}));
+  let f = 0;
+  (function tick(){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .35; p.r += .2; x.fillStyle = p.c; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6); x.restore(); });
+    if (++f < 110) requestAnimationFrame(tick); else x.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+/* ---------- Events (delegated on the list) ---------- */
+const list = $('list');
+const idOf = el => { const li = el.closest('li[data-id]'); return li && li.dataset.id; };
+list.addEventListener('change', e => { if (e.target.classList.contains('check')) toggle(idOf(e.target)); });
+list.addEventListener('click', e => {
+  const id = idOf(e.target); if (!id) return;
+  if (e.target.classList.contains('del')) remove(id);
+  if (e.target.classList.contains('pri')) { const t = find(id); t.pri = ((t.pri || 0) + 1) % 3; commit(); }
+});
+list.addEventListener('dblclick', e => { if (e.target.classList.contains('text')) { S.edit = idOf(e.target); render(); } });
+list.addEventListener('keydown', e => {
+  if (!e.target.classList.contains('edit')) return;
+  if (e.key === 'Enter') save(idOf(e.target), e.target.value);
+  if (e.key === 'Escape') { S.edit = null; render(); }
+});
+list.addEventListener('focusout', e => { if (e.target.classList.contains('edit') && S.edit === idOf(e.target)) save(idOf(e.target), e.target.value); });
+list.addEventListener('dragstart', e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  S.drag = li.dataset.id; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', S.drag);
+});
+list.addEventListener('dragover', e => {
+  if (!S.drag) return; e.preventDefault();
+  list.querySelectorAll('.over').forEach(n => n.classList.remove('over'));
+  const li = e.target.closest('li[data-id]'); if (li) li.classList.add('over');
+});
+list.addEventListener('drop', e => {
+  e.preventDefault(); const li = e.target.closest('li[data-id]');
+  if (li && S.drag && li.dataset.id !== S.drag) {
+    const ti = S.todos.findIndex(t => t.id === li.dataset.id), fi = S.todos.findIndex(t => t.id === S.drag);
+    const [m] = S.todos.splice(fi, 1); S.todos.splice(ti, 0, m); commit();
+  }
+});
+list.addEventListener('dragend', () => { S.drag = null; render(); });
+
+$('add').addEventListener('submit', e => { e.preventDefault(); add($('t').value, $('np').value, $('nd').value); $('t').value = ''; $('nd').value = ''; $('t').focus(); });
+$('q').addEventListener('input', e => { S.q = e.target.value.trim().toLowerCase(); render(); });
+$('filters').addEventListener('click', e => { if (e.target.dataset.f) location.hash = e.target.dataset.f; });
+$('clear').addEventListener('click', () => { S.todos = S.todos.filter(t => !t.done); commit(); });
+$('undo').addEventListener('click', () => { if (S.undo) { S.todos.splice(S.undo.i, 0, S.undo.t); S.undo = null; $('toast').classList.remove('show'); commit(); } });
+$('authForm').addEventListener('submit', submitAuth);
+document.querySelector('.tabs').addEventListener('click', e => { if (e.target.dataset.mode) setMode(e.target.dataset.mode); });
+$('out').addEventListener('click', signOut);
+window.addEventListener('hashchange', () => { S.filter = filterFromHash(); S.edit = null; if (S.user) render(); });
+window.addEventListener('storage', e => { if (S.user && e.key === 'todo:tasks:' + S.user) { try { S.todos = JSON.parse(e.newValue) || []; } catch(x){} render(); } });
+document.addEventListener('keydown', e => {
+  if (!S.user || e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === '/') { e.preventDefault(); $('q').focus(); }
+  if (e.key === 'n') { e.preventDefault(); $('t').focus(); }
+});
+$('theme').addEventListener('click', () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+});
+
+/* ---------- Boot ---------- */
+const s = store.get(SESSION);
+if (s && users()[s]) signIn(s); else $('auth').hidden = false;
+})();
+</script>
+</body>
+</html>
